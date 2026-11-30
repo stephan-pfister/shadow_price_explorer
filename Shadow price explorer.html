@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shadow price explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F5F6;--card:#FFFFFF;--ink:#17232F;--muted:#5D6B78;--rule:#D3DAE0;--grid:#E6EBEF;--accent:#3D4FC4;--accent-soft:rgba(61,79,196,.12);--on-accent:#FFFFFF;--feas:#2E8B7A;--err:#B42318;--k0:#B45309;--k1:#BE185D;--k2:#7C3AED;--k3:#4D7C0F;--k4:#0369A1;--k5:#475569;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#12171C;--card:#1A2128;--ink:#E6EBEF;--muted:#9AA8B4;--rule:#2F3A44;--grid:#232C35;--accent:#8C9BFF;--accent-soft:rgba(140,155,255,.16);--on-accent:#12171C;--feas:#4FC1AB;--err:#FF8A80;--k0:#F0A14A;--k1:#F472B6;--k2:#B79CFF;--k3:#9BCB4B;--k4:#5CC0F2;--k5:#A3B3C6;color-scheme:dark;}}
+:root[data-theme="dark"]{--paper:#12171C;--card:#1A2128;--ink:#E6EBEF;--muted:#9AA8B4;--rule:#2F3A44;--grid:#232C35;--accent:#8C9BFF;--accent-soft:rgba(140,155,255,.16);--on-accent:#12171C;--feas:#4FC1AB;--err:#FF8A80;--k0:#F0A14A;--k1:#F472B6;--k2:#B79CFF;--k3:#9BCB4B;--k4:#5CC0F2;--k5:#A3B3C6;color-scheme:dark;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums;}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 48px;}
+h1{font-family:Spectral,Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px;letter-spacing:-.01em}
+.lede{color:var(--muted);max-width:70ch;margin:0 0 24px}
+h2{font-family:Spectral,Georgia,"Times New Roman",serif;font-weight:600;font-size:20px;line-height:1.25;margin:0 0 4px}
+h3{font-size:14px;font-weight:600;margin:18px 0 6px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 12px;max-width:70ch}
+.top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px}
+@media (max-width:900px){.top,.bottom{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:18px}
+svg{width:100%;height:auto;display:block;max-width:100%}
+.sliders{display:grid;gap:10px;margin-top:14px}
+.srow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 76px;gap:10px;align-items:center}
+.srow label{font-size:13.5px;display:flex;gap:8px;align-items:center;min-width:0}
+.srow label span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swatch{width:12px;height:12px;border-radius:2px;flex:none}
+.srow output{text-align:right;font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .v{font-family:Spectral,Georgia,"Times New Roman",serif;font-size:30px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.stat .d{font-size:12.5px;color:var(--muted)}
+select,input[type=text]{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;min-width:0}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-weight:600;text-align:right;color:var(--muted);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+#tc tr.click{cursor:pointer}
+#tc tr.click:hover td{background:var(--grid)}
+#tc tr.sel td{background:var(--accent-soft)}
+.badge{font-size:11.5px;color:var(--accent);font-weight:600;margin-left:6px}
+.ed td{padding:4px;border-bottom:none}
+.ed th{text-align:left}
+.ed input{width:100%}
+.ed td.x{width:44px}
+.ed td:first-child{width:34%}
+.ed td:nth-child(4){width:76px}
+.ed .rm{padding:4px 10px}
+.obj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.obj input{width:72px}
+.obj input.nm{width:64px}
+.err{color:var(--err);font-size:13px;min-height:1.2em;margin-top:8px}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;max-width:70ch}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tk{font-size:12px;fill:var(--muted)}
+.al{font-size:13px;fill:var(--ink);font-weight:500}
+.lbl{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.status{color:var(--err)}
+@media (max-width:520px){.srow{grid-template-columns:minmax(0,1fr) 70px}.srow input{grid-column:1 / -1;grid-row:2}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Shadow price explorer</h1>
+<p class="lede">Model a two-variable linear program, then drag any constraint’s limit to watch the optimum move. The shadow price is the slope of the objective as that limit changes. The allowable range is the stretch over which that slope holds.</p>
+</header>
+
+<section class="top">
+  <div class="panel">
+    <h2>Feasible region</h2>
+    <p class="sub">Shaded area: every point that meets all constraints. Thick lines are binding at the optimum. The dashed line is the objective through the optimum; the hollow ring marks the solution at the model’s original limits.</p>
+    <svg id="plot" viewBox="0 0 640 470" role="img" aria-label="Feasible region with constraint lines, objective line and optimum"></svg>
+    <div class="sliders" id="sliders"></div>
+    <div class="row" style="margin-top:14px"><button id="resetS" type="button">Reset limits to model values</button></div>
+  </div>
+  <div class="panel">
+    <div class="stats">
+      <div class="stat"><div class="k">Optimal objective</div><div class="v" id="zv">–</div><div class="d" id="zd"></div></div>
+      <div class="stat"><div class="k" id="solK">Solution</div><div class="v" id="xv">–</div><div class="d" id="st"></div></div>
+    </div>
+    <h2>Objective versus one limit</h2>
+    <p class="sub">Choose a constraint. The shaded band is its allowable range; inside it the line is straight and its slope is the shadow price.</p>
+    <select id="pick" aria-label="Constraint to plot"></select>
+    <svg id="curve" viewBox="0 0 420 260" role="img" aria-label="Optimal objective as a function of the chosen constraint limit" style="margin-top:10px"></svg>
+    <p class="note" id="curveNote"></p>
+  </div>
+</section>
+
+<section class="bottom">
+  <div class="panel">
+    <h2>Sensitivity report</h2>
+    <p class="sub">Laid out like Excel Solver’s report and recalculated at the current slider settings. ∞ corresponds to Solver’s 1E+30.</p>
+    <h3>Variable cells</h3>
+    <div class="scroll"><table id="tv"></table></div>
+    <h3>Constraints</h3>
+    <div class="scroll"><table id="tc"></table></div>
+    <p class="note">Click a constraint row to plot it. Shadow price: change in the optimal objective per unit increase in the limit. Reduced cost: change in the objective per unit of a variable that is currently zero, if you force it into the solution.</p>
+  </div>
+  <div class="panel">
+    <h2>Model</h2>
+    <p class="sub">Both variables are non-negative. Fractions such as 1/24 work. Changes solve straight away and are remembered in this browser.</p>
+    <div class="obj" id="objRow">
+      <select id="sense" aria-label="Objective direction"><option value="max">Maximize</option><option value="min">Minimize</option></select>
+      <input type="text" id="c1" inputmode="decimal" aria-label="Objective coefficient of the first variable">
+      <span>×</span>
+      <input type="text" id="n1" class="nm" aria-label="Name of the first variable">
+      <span>+</span>
+      <input type="text" id="c2" inputmode="decimal" aria-label="Objective coefficient of the second variable">
+      <span>×</span>
+      <input type="text" id="n2" class="nm" aria-label="Name of the second variable">
+    </div>
+    <div class="scroll"><table class="ed" id="ed"></table></div>
+    <div class="row" style="margin-top:10px">
+      <button id="add" type="button">Add constraint</button>
+      <select id="preset" aria-label="Load an example model">
+        <option value="">Load an example…</option>
+        <option value="report">Smoke and mill (Solver report)</option>
+        <option value="cost">Minimize cost (two nutrients)</option>
+      </select>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const PRESETS={
+  report:{sense:'max',names:['x1','x2'],c:['24','20'],cons:[
+    ['smoke emission','0.5','1','<=','12'],
+    ['transport capacity','1','1','<=','20'],
+    ['mill performance','1/16','1/24','<=','1'],
+    ['SO2 emission','-12','8','<=','0'],
+    ['non-negativity x1','1','0','>=','0'],
+    ['non-negativity x2','0','1','>=','0']]},
+  cost:{sense:'min',names:['A','B'],c:['3','2'],cons:[
+    ['nutrient 1','1','1','>=','4'],
+    ['nutrient 2','1','3','>=','6'],
+    ['supply of A','1','0','<=','5']]}
+};
+const KEY='lp-shadow-price-model';
+const BIG=1e6;
+const SYM={'<=':'≤','>=':'≥','=':'='};
+const clone=o=>JSON.parse(JSON.stringify(o));
+let M,P,rhs,base0,axis={xmax:10,ymax:10},spans=[],sel=0;
+
+function loadSaved(){try{const s=localStorage.getItem(KEY);if(s){const m=JSON.parse(s);if(m&&Array.isArray(m.cons)&&Array.isArray(m.c)&&Array.isArray(m.names))return m;}}catch(e){}return clone(PRESETS.report);}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(M));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function num(s){const m=String(s).trim().replace(/\u2212/g,'-').match(/^(-?\d*\.?\d+(?:e[-+]?\d+)?)(?:\s*\/\s*(\d*\.?\d+(?:e[-+]?\d+)?))?$/i);if(!m)return NaN;const v=parseFloat(m[1]);if(m[2]===undefined)return v;const d=parseFloat(m[2]);return d===0?NaN:v/d;}
+function fmt(v){if(v===Infinity)return'∞';if(v===-Infinity)return'−∞';if(typeof v!=='number'||!isFinite(v))return'—';if(Math.abs(v)<1e-9)v=0;const r=+v.toPrecision(6);const s=Math.abs(r)>=1e6?r.toExponential(3):r.toLocaleString('en-US',{maximumFractionDigits:6});return s.replace('-','−');}
+function niceCeil(v){if(!(v>0))return 10;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,1.2,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v-1e-12)return m*p;return 10*p;}
+function niceStep(v){if(!(v>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,2,2.5,5,10])if(m*p>=v-1e-12)return m*p;return 10*p;}
+const kc=i=>`var(--k${i%6})`;
+
+function parse(){
+  const c=[num(M.c[0]),num(M.c[1])];
+  if(c.some(isNaN))return{err:'Enter a number for both objective coefficients.'};
+  if(!M.cons.length)return{err:'Add at least one constraint.'};
+  const cons=[];
+  for(let i=0;i<M.cons.length;i++){
+    const[n,a,b,s,r]=M.cons[i];const A=num(a),B=num(b),R=num(r);
+    if([A,B,R].some(isNaN))return{err:`Row ${i+1}: coefficients and limit must be numbers (fractions like 1/24 work).`};
+    if(A===0&&B===0)return{err:`Row ${i+1} needs at least one non-zero coefficient.`};
+    cons.push({n:String(n).trim()||`constraint ${i+1}`,a:A,b:B,s,r:R});
+  }
+  return{P:{sense:M.sense==='min'?'min':'max',names:[String(M.names[0]).trim()||'x1',String(M.names[1]).trim()||'x2'],c,cons}};
+}
+
+function okK(k,x,y){const v=k.a*x+k.b*y,t=1e-9*Math.max(1,Math.abs(k.r),Math.abs(k.a*x)+Math.abs(k.b*y));return k.s==='<='?v<=k.r+t:k.s==='>='?v>=k.r-t:Math.abs(v-k.r)<=t;}
+function vertices(L){const p=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j];const d=A.a*B.b-B.a*A.b;if(Math.abs(d)<1e-14)continue;const x=(A.r*B.b-A.b*B.r)/d,y=(A.a*B.r-A.r*B.a)/d;if(!isFinite(x)||!isFinite(y))continue;if(L.every(k=>okK(k,x,y)))p.push([x,y]);}return p;}
+function system(Pm,r,extra,box){const L=Pm.cons.map((k,i)=>({a:k.a,b:k.b,s:k.s,r:r[i]}));L.push({a:1,b:0,s:'>=',r:0},{a:0,b:1,s:'>=',r:0},{a:1,b:0,s:'<=',r:box?box.x:BIG},{a:0,b:1,s:'<=',r:box?box.y:BIG});if(extra)L.push(extra);return L;}
+function solve(Pm,r,extra){const sg=Pm.sense==='max'?1:-1;let best=null;for(const[x,y]of vertices(system(Pm,r,extra))){const z=Pm.c[0]*x+Pm.c[1]*y;if(!best||sg*z>sg*best.z+1e-12*Math.max(1,Math.abs(best.z)))best={x,y,z};}if(!best)return{status:'infeasible'};if(best.x>BIG*0.999||best.y>BIG*0.999)return Object.assign({status:'unbounded'},best);return Object.assign({status:'optimal'},best);}
+function zAt(i,t){const r=rhs.slice();r[i]=t;const s=solve(P,r);return s.status==='optimal'?s.z:NaN;}
+
+function allow(f,r,z0,s,dir){const sc=Math.max(1,Math.abs(r));const lin=t=>{const v=f(t);return isFinite(v)&&Math.abs(v-z0-s*(t-r))<=1e-9*Math.max(1,Math.abs(z0),Math.abs(v));};let d=1e-6*sc;if(!lin(r+dir*d))return 0;while(d<1e6*sc){const d2=d*2;if(!lin(r+dir*d2)){let a=d,b=d2;for(let k=0;k<80;k++){const m=(a+b)/2;if(lin(r+dir*m))a=m;else b=m;}return a>1e5*sc?Infinity:a;}d=d2;}return Infinity;}
+function allowC(j,res,dir){const c0=P.c[j],sc=Math.max(1,Math.abs(c0));const same=cv=>{const Q={sense:P.sense,names:P.names,c:P.c.slice(),cons:P.cons};Q.c[j]=cv;const s=solve(Q,rhs);return s.status==='optimal'&&Math.abs(s.x-res.x)<=1e-7*Math.max(1,Math.abs(res.x))&&Math.abs(s.y-res.y)<=1e-7*Math.max(1,Math.abs(res.y));};let d=1e-7*sc;if(!same(c0+dir*d))return 0;while(d<1e7*sc){const d2=d*2;if(!same(c0+dir*d2)){let a=d,b=d2;for(let k=0;k<80;k++){const m=(a+b)/2;if(same(c0+dir*m))a=m;else b=m;}return a>1e6*sc?Infinity:a;}d=d2;}return Infinity;}
+
+function sensitivity(res){
+  const cons=P.cons.map((k,i)=>{
+    const r=rhs[i],f=t=>zAt(i,t),h=1e-4*Math.max(1,Math.abs(r));
+    let sp;const up=f(r+h);
+    if(isFinite(up))sp=(up-res.z)/h;else{const dn=f(r-h);sp=isFinite(dn)?(res.z-dn)/h:0;}
+    if(Math.abs(sp)<1e-9)sp=0;
+    const lhs=k.a*res.x+k.b*res.y;
+    const binding=Math.abs(lhs-r)<=1e-7*Math.max(1,Math.abs(r));
+    return{name:k.n,lhs,sp,r,inc:allow(f,r,res.z,sp,1),dec:allow(f,r,res.z,sp,-1),binding};
+  });
+  const vars=[0,1].map(j=>{
+    const xj=j?res.y:res.x;let rc=0;
+    if(xj<=1e-9*Math.max(1,axis.xmax,axis.ymax)){const dl=1e-4;const ex=j?{a:0,b:1,s:'>=',r:dl}:{a:1,b:0,s:'>=',r:dl};const s=solve(P,rhs,ex);rc=s.status==='optimal'?(s.z-res.z)/dl:NaN;if(Math.abs(rc)<1e-9)rc=0;}
+    return{name:P.names[j],val:xj,rc,c:P.c[j],inc:allowC(j,res,1),dec:allowC(j,res,-1)};
+  });
+  return{cons,vars};
+}
+
+function computeAxis(){
+  const r0=P.cons.map(k=>k.r);
+  const pts=r=>vertices(system(P,r)).filter(v=>v[0]<BIG*0.5&&v[1]<BIG*0.5);
+  const b=pts(r0);
+  let mx=Math.max(0,...b.map(p=>p[0])),my=Math.max(0,...b.map(p=>p[1]));
+  if(mx<=0||my<=0){for(const k of P.cons){if(k.a>0&&k.r>0)mx=Math.max(mx,k.r/k.a);if(k.b>0&&k.r>0)my=Math.max(my,k.r/k.b);}}
+  if(mx<=0)mx=10;if(my<=0)my=10;
+  let ax=niceCeil(mx*1.25),ay=niceCeil(my*1.25);
+  spans=P.cons.map(k=>{let sp=Math.max(Math.abs(k.r),0.25*(Math.abs(k.a)*ax+Math.abs(k.b)*ay),1e-6);const st=niceStep(sp/200);sp=Math.ceil(sp/st-1e-9)*st;return{min:k.r-sp,max:k.r+sp,step:st};});
+  let ex=mx,ey=my;
+  P.cons.forEach((k,i)=>{for(const end of[spans[i].min,spans[i].max]){const r=r0.slice();r[i]=end;for(const p of pts(r)){ex=Math.max(ex,Math.min(p[0],3*mx));ey=Math.max(ey,Math.min(p[1],3*my));}}});
+  axis={xmax:niceCeil(Math.max(mx*1.25,ex*1.04)),ymax:niceCeil(Math.max(my*1.25,ey*1.04))};
+}
+
+function seg(a,b,r,X0,Y0){const pts=[];const add=(x,y)=>{if(x>=-1e-9&&x<=X0+1e-9&&y>=-1e-9&&y<=Y0+1e-9&&!pts.some(p=>Math.abs(p[0]-x)<1e-9*Math.max(1,X0)&&Math.abs(p[1]-y)<1e-9*Math.max(1,Y0)))pts.push([x,y]);};if(b!==0){add(0,r/b);add(X0,(r-X0*a)/b);}if(a!==0){add(r/a,0);add((r-Y0*b)/a,Y0);}return pts.length>=2?pts.slice(0,2):null;}
+
+function drawPlot(res){
+  const W=640,H=470,L=58,R=620,T=34,B=420;const xm=axis.xmax,ym=axis.ymax;
+  const X=x=>L+x/xm*(R-L),Y=y=>B-y/ym*(B-T);
+  let h='';
+  const sx=niceStep(xm/7),sy=niceStep(ym/6);
+  for(let t=0;t<=xm+1e-9;t+=sx)h+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${B}" stroke="var(--grid)"/><text class="tk" x="${X(t)}" y="${B+18}" text-anchor="middle">${fmt(t)}</text>`;
+  for(let t=0;t<=ym+1e-9;t+=sy)h+=`<line x1="${L}" y1="${Y(t)}" x2="${R}" y2="${Y(t)}" stroke="var(--grid)"/><text class="tk" x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fmt(t)}</text>`;
+  h+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="var(--muted)" stroke-opacity=".6"/><line x1="${L}" y1="${T}" x2="${L}" y2="${B}" stroke="var(--muted)" stroke-opacity=".6"/>`;
+  h+=`<text class="al" x="${R}" y="${B+40}" text-anchor="end">${esc(P.names[0])}</text><text class="al" x="${L}" y="${T-14}" text-anchor="middle">${esc(P.names[1])}</text>`;
+  const vs=[];for(const v of vertices(system(P,rhs,null,{x:xm,y:ym})))if(!vs.some(q=>Math.abs(q[0]-v[0])<1e-9*xm&&Math.abs(q[1]-v[1])<1e-9*ym))vs.push(v);
+  if(vs.length>=3){const cx=vs.reduce((s,p)=>s+p[0],0)/vs.length,cy=vs.reduce((s,p)=>s+p[1],0)/vs.length;vs.sort((p,q)=>Math.atan2((p[1]-cy)/ym,(p[0]-cx)/xm)-Math.atan2((q[1]-cy)/ym,(q[0]-cx)/xm));h+=`<polygon points="${vs.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="var(--feas)" fill-opacity=".16" stroke="var(--feas)" stroke-opacity=".35" stroke-width="1"/>`;}
+  P.cons.forEach((k,i)=>{const sg=seg(k.a,k.b,rhs[i],xm,ym);if(!sg)return;const bind=res.status==='optimal'&&Math.abs(k.a*res.x+k.b*res.y-rhs[i])<=1e-7*Math.max(1,Math.abs(rhs[i]));h+=`<line x1="${X(sg[0][0])}" y1="${Y(sg[0][1])}" x2="${X(sg[1][0])}" y2="${Y(sg[1][1])}" stroke="${kc(i)}" stroke-width="${bind?3.5:1.6}" stroke-opacity="${bind?1:.8}" stroke-dasharray="${k.s==='>='?'8 5':''}" stroke-linecap="round"/>`;});
+  if(res.status==='optimal'){
+    const iso=seg(P.c[0],P.c[1],res.z,xm,ym);if(iso&&(P.c[0]!==0||P.c[1]!==0))h+=`<line x1="${X(iso[0][0])}" y1="${Y(iso[0][1])}" x2="${X(iso[1][0])}" y2="${Y(iso[1][1])}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 5" stroke-opacity=".7"/>`;
+    if(base0&&base0.status==='optimal'&&(Math.abs(base0.x-res.x)>1e-7*xm||Math.abs(base0.y-res.y)>1e-7*ym))h+=`<circle cx="${X(base0.x)}" cy="${Y(base0.y)}" r="6" fill="none" stroke="var(--muted)" stroke-width="1.8"/>`;
+    const px=X(res.x),py=Y(res.y);h+=`<circle cx="${px}" cy="${py}" r="7" fill="var(--accent)" stroke="var(--card)" stroke-width="2.5"/>`;
+    const right=px<(L+R)/2;h+=`<text class="lbl" x="${px+(right?12:-12)}" y="${py-12}" text-anchor="${right?'start':'end'}">(${fmt(res.x)}, ${fmt(res.y)})</text>`;
+  }
+  $('plot').innerHTML=h;
+}
+
+function drawCurve(info){
+  const svg=$('curve');const i=sel;if(!P.cons[i]){svg.innerHTML='';$('curveNote').textContent='';return;}
+  const W=420,H=260,L=56,R=405,T=16,B=214;const sp=spans[i];const N=200;
+  const xs=[],zs=[];for(let k=0;k<=N;k++){const t=sp.min+(sp.max-sp.min)*k/N;xs.push(t);zs.push(zAt(i,t));}
+  const fin=zs.filter(isFinite);if(!fin.length){svg.innerHTML=`<text class="tk" x="${W/2}" y="${H/2}" text-anchor="middle">No feasible optimum in this range</text>`;$('curveNote').textContent='';return;}
+  let zmin=Math.min(...fin),zmax=Math.max(...fin);if(zmax-zmin<1e-9){zmin-=1;zmax+=1;}const pad=(zmax-zmin)*.08;zmin-=pad;zmax+=pad;
+  const X=t=>L+(t-sp.min)/(sp.max-sp.min)*(R-L),Y=z=>B-(z-zmin)/(zmax-zmin)*(B-T);
+  let h='';
+  if(info){const lo=Math.max(sp.min,info.r-info.dec),hi=Math.min(sp.max,info.r+info.inc);h+=`<rect x="${X(lo)}" y="${T}" width="${Math.max(1.5,X(hi)-X(lo))}" height="${B-T}" fill="var(--accent-soft)"/>`;}
+  for(const v of[zmin+pad,zmax-pad])h+=`<line x1="${L}" y1="${Y(v)}" x2="${R}" y2="${Y(v)}" stroke="var(--grid)"/><text class="tk" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+  h+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="var(--muted)" stroke-opacity=".6"/>`;
+  let path='',open=false;xs.forEach((t,k)=>{if(isFinite(zs[k])){path+=(open?'L':'M')+X(t).toFixed(2)+' '+Y(zs[k]).toFixed(2)+' ';open=true;}else open=false;});
+  h+=`<path d="${path}" fill="none" stroke="${kc(i)}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const zc=zAt(i,rhs[i]);if(isFinite(zc))h+=`<circle cx="${X(rhs[i])}" cy="${Y(zc)}" r="6" fill="${kc(i)}" stroke="var(--card)" stroke-width="2.5"/>`;
+  const ticks=[sp.min,sp.max];const rel=(rhs[i]-sp.min)/(sp.max-sp.min);if(rel>.14&&rel<.86)ticks.push(rhs[i]);
+  ticks.forEach(t=>h+=`<text class="tk" x="${X(t)}" y="${B+17}" text-anchor="middle">${fmt(t)}</text>`);
+  h+=`<text class="al" x="${R}" y="${B+38}" text-anchor="end">limit of ${esc(P.cons[i].n)}</text><text class="tk" x="${L}" y="${T-4}" text-anchor="start">optimal objective</text>`;
+  svg.innerHTML=h;
+  if(info){
+    const lo=info.dec===Infinity?'−∞':fmt(info.r-info.dec),hi=info.inc===Infinity?'∞':fmt(info.r+info.inc);
+    if(!info.binding&&info.sp===0)$('curveNote').textContent=`“${info.name}” has slack of ${fmt(Math.abs(info.r-info.lhs))}, so small changes to its limit don’t move the optimum: shadow price 0, valid for limits from ${lo} to ${hi}.`;
+    else $('curveNote').textContent=`Shadow price ${fmt(info.sp)}: each extra unit of “${info.name}” changes the optimal objective by ${fmt(info.sp)}. This holds while the limit stays between ${lo} and ${hi}; outside that band a different set of constraints binds and the slope changes.`;
+  }else $('curveNote').textContent='';
+}
+
+function drawTables(S,res){
+  const tv=$('tv'),tc=$('tc');
+  if(!S){tv.innerHTML='';tc.innerHTML=`<tr><td>${res.status==='infeasible'?'No feasible solution at these limits.':'The objective is unbounded at these limits.'}</td></tr>`;return;}
+  tv.innerHTML='<thead><tr><th>Name</th><th>Final value</th><th>Reduced cost</th><th>Objective coefficient</th><th>Allowable increase</th><th>Allowable decrease</th></tr></thead><tbody>'+S.vars.map(v=>`<tr><td>${esc(v.name)}</td><td>${fmt(v.val)}</td><td>${fmt(v.rc)}</td><td>${fmt(v.c)}</td><td>${fmt(v.inc)}</td><td>${fmt(v.dec)}</td></tr>`).join('')+'</tbody>';
+  tc.innerHTML='<thead><tr><th>Name</th><th>Final value</th><th>Shadow price</th><th>Constraint R.H. side</th><th>Allowable increase</th><th>Allowable decrease</th></tr></thead><tbody>'+S.cons.map((c,i)=>`<tr class="click${i===sel?' sel':''}" data-i="${i}" tabindex="0"><td><span class="swatch" style="display:inline-block;background:${kc(i)};margin-right:8px;vertical-align:-1px"></span>${esc(c.name)}${c.binding?'<span class="badge">binding</span>':''}</td><td>${fmt(c.lhs)}</td><td>${fmt(c.sp)}</td><td>${SYM[P.cons[i].s]} ${fmt(c.r)}</td><td>${fmt(c.inc)}</td><td>${fmt(c.dec)}</td></tr>`).join('')+'</tbody>';
+}
+
+function update(){
+  const res=solve(P,rhs);base0=solve(P,P.cons.map(k=>k.r));
+  let S=null;
+  if(res.status==='optimal'){
+    S=sensitivity(res);
+    $('zv').textContent=fmt(res.z);
+    const dz=base0.status==='optimal'?res.z-base0.z:NaN;
+    $('zd').textContent=!isFinite(dz)?'':Math.abs(dz)<1e-9*Math.max(1,Math.abs(res.z))?'At the model’s original limits':`Change from original limits: ${dz>0?'+':''}${fmt(dz)}`;
+    $('solK').textContent=`Solution (${P.names[0]}, ${P.names[1]})`;
+    $('xv').textContent=`${fmt(res.x)}, ${fmt(res.y)}`;
+    $('st').textContent=P.sense==='max'?'Maximum found':'Minimum found';$('st').className='d';
+  }else{
+    $('zv').textContent='–';$('xv').textContent='–';$('zd').textContent='';
+    $('st').textContent=res.status==='infeasible'?'No point meets every constraint. Loosen a limit.':'The objective improves without limit. Add a constraint that caps it.';$('st').className='d status';
+  }
+  drawPlot(res);drawTables(S,res);drawCurve(S?S.cons[sel]:null);
+}
+
+function buildSliders(){
+  const box=$('sliders');box.innerHTML='';
+  P.cons.forEach((k,i)=>{
+    const sp=spans[i];const row=document.createElement('div');row.className='srow';
+    const id='rs'+i;
+    row.innerHTML=`<label for="${id}"><span class="swatch" style="background:${kc(i)}"></span><span class="t" title="${esc(k.n)}">${esc(k.n)} ${SYM[k.s]}</span></label><input type="range" id="${id}" min="${sp.min}" max="${sp.max}" step="${sp.step}"><output for="${id}"></output>`;
+    box.appendChild(row);
+    const inp=row.querySelector('input'),out=row.querySelector('output');
+    inp.value=String(rhs[i]);out.textContent=fmt(rhs[i]);
+    inp.addEventListener('input',()=>{const v=+inp.value;rhs[i]=Math.abs(v-k.r)<sp.step/2?k.r:v;out.textContent=fmt(rhs[i]);if(sel!==i){sel=i;$('pick').value=String(i);}update();});
+  });
+}
+function buildPick(){const p=$('pick');p.innerHTML=P.cons.map((k,i)=>`<option value="${i}">${esc(k.n)}</option>`).join('');p.value=String(sel);}
+
+function renderEditor(){
+  $('sense').value=M.sense==='min'?'min':'max';
+  $('c1').value=M.c[0];$('c2').value=M.c[1];$('n1').value=M.names[0];$('n2').value=M.names[1];
+  const n1=esc(M.names[0]||'x1'),n2=esc(M.names[1]||'x2');
+  $('ed').innerHTML=`<thead><tr><th>Constraint</th><th>${n1} coefficient</th><th>${n2} coefficient</th><th>Type</th><th>Limit</th><th></th></tr></thead><tbody>`+M.cons.map((c,i)=>`<tr data-i="${i}"><td><input type="text" data-f="0" value="${esc(c[0])}" aria-label="Name of constraint ${i+1}"></td><td><input type="text" data-f="1" inputmode="decimal" value="${esc(c[1])}" aria-label="First coefficient of constraint ${i+1}"></td><td><input type="text" data-f="2" inputmode="decimal" value="${esc(c[2])}" aria-label="Second coefficient of constraint ${i+1}"></td><td><select data-f="3" aria-label="Type of constraint ${i+1}"><option value="<="${c[3]==='<='?' selected':''}>≤</option><option value=">="${c[3]==='>='?' selected':''}>≥</option><option value="="${c[3]==='='?' selected':''}>=</option></select></td><td><input type="text" data-f="4" inputmode="decimal" value="${esc(c[4])}" aria-label="Limit of constraint ${i+1}"></td><td class="x"><button type="button" class="rm" aria-label="Remove constraint ${i+1}">×</button></td></tr>`).join('')+'</tbody>';
+}
+
+function apply(){
+  const p=parse();
+  if(p.err){$('err').textContent=p.err;return;}
+  $('err').textContent='';P=p.P;rhs=P.cons.map(k=>k.r);
+  if(sel>=P.cons.length)sel=0;
+  computeAxis();buildSliders();buildPick();update();save();
+}
+
+$('ed').addEventListener('input',e=>{const t=e.target;const tr=t.closest('tr');if(!tr||t.dataset.f===undefined)return;M.cons[+tr.dataset.i][+t.dataset.f]=t.value;apply();});
+$('ed').addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;const tr=t.closest('tr');M.cons[+tr.dataset.i][3]=t.value;apply();});
+$('ed').addEventListener('click',e=>{const b=e.target.closest('button.rm');if(!b)return;const i=+b.closest('tr').dataset.i;M.cons.splice(i,1);if(sel>=i&&sel>0)sel--;renderEditor();apply();});
+$('objRow').addEventListener('input',e=>{const id=e.target.id;if(id==='c1')M.c[0]=e.target.value;else if(id==='c2')M.c[1]=e.target.value;else if(id==='n1'||id==='n2'){M.names[id==='n1'?0:1]=e.target.value;const th=$('ed').querySelectorAll('th');if(th.length>2){th[1].textContent=(M.names[0]||'x1')+' coefficient';th[2].textContent=(M.names[1]||'x2')+' coefficient';}}apply();});
+$('sense').addEventListener('change',e=>{M.sense=e.target.value;apply();});
+$('add').addEventListener('click',()=>{M.cons.push(['new limit','1','1','<=','10']);renderEditor();apply();const ins=$('ed').querySelectorAll('tbody tr:last-child input');if(ins[0])ins[0].focus();});
+$('preset').addEventListener('change',e=>{const v=e.target.value;if(!PRESETS[v])return;M=clone(PRESETS[v]);sel=0;renderEditor();apply();e.target.value='';});
+$('resetS').addEventListener('click',()=>{rhs=P.cons.map(k=>k.r);buildSliders();update();});
+$('pick').addEventListener('change',e=>{sel=+e.target.value;update();});
+$('tc').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;sel=+tr.dataset.i;$('pick').value=String(sel);update();});
+$('tc').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const tr=e.target.closest('tr[data-i]');if(!tr)return;e.preventDefault();sel=+tr.dataset.i;$('pick').value=String(sel);update();const again=$('tc').querySelector(`tr[data-i="${sel}"]`);if(again)again.focus();});
+
+M=loadSaved();
+renderEditor();
+apply();
+if(!P){M=clone(PRESETS.report);renderEditor();apply();}
+})();
+</script>
+</body>
+</html>
